@@ -1,38 +1,38 @@
 import collections
+import functools
 
 import lib.aoc
 
-def gen_seq():
-    while True:
-        yield from 'roygbv'
+@functools.cache
+def dist(current, target):
+    if current == target:
+        return 6
+    c_idx = 'roygbv'.index(current)
+    t_idx = 'roygbv'.index(target)
+    return (t_idx - c_idx) % 6
 
 def part1(s):
+    place = 'r'
+
     answer = 0
-
-    seq = gen_seq()
-    next(seq)
-
-    for c in s:
-        answer += 1
-        while next(seq) != c:
-            answer += 1
+    for target in s:
+        answer += dist(place, target)
+        place = target
 
     lib.aoc.give_answer(2026, 2, 1, answer)
 
 def part2(s):
-    answer = 0
-
-    seq = gen_seq()
-    next(seq)
-
     c = collections.Counter(s)
 
+    place = 'r'
+
+    answer = 0
     for target in 'rvbgyo':
         n = c[target]
-        for _ in range(n):
-            answer += 1
-            while next(seq) != target:
-                answer += 1
+        if n > 0:
+            answer += dist(place, target)
+            place = target
+            answer += 6 * (n-1)
 
     lib.aoc.give_answer(2026, 2, 2, answer)
 
