@@ -1,75 +1,56 @@
 import lib.aoc
 import lib.grid
 
-def part1(s):
+def solve(s, allow_rotations=False):
     grid = lib.grid.FixedGrid.parse(s)
 
-    known_squares = set()
+    trees_per_col = {
+        x: set(y for y, c in enumerate(grid.col(x))
+               if c == '#')
+        for x in grid.x_range
+    }
 
-    for (x1, y1), c1 in grid.items():
-        if c1 != '#':
-            continue
-        for (x2, y2), c2 in grid.items():
-            if c2 != '#':
-                continue
-            if x1 == x2 or y1 == y2:
-                continue
-            if abs(x2-x1) != abs(y2-y1):
-                continue
-            if grid[x1,y2] != '#' or grid[x2,y1] != '#':
-                continue
+    answer = 0
 
-            key = (min(x1, x2),
-                   max(x1, x2),
-                   min(y1, y2),
-                   max(y1, y2))
+    for x1 in grid.x_range:
+        for y1, c in enumerate(grid.col(x1)):
+            if c != '#':
+                continue
+            for x2 in range(x1+1, grid.width):
+                dx = x2 - x1
 
-            known_squares.add(key)
+                if allow_rotations:
+                    # Rotated squares can have two increasing-x sides
+                    # Only take one of them to avoid double counting
+                    y2_range = [y2 for y2 in trees_per_col[x2]
+                                if y2 >= y1]
+                else:
+                    if grid[x2,y1] != '#':
+                        continue
+                    y2_range = [y1]
 
-    answer = len(known_squares)
+                for y2 in y2_range:
+                    dy = y2 - y1
+
+                    x3, y3 = x2 - dy, y2 + dx
+                    if (x3, y3) not in grid or grid[x3,y3] != '#':
+                        continue
+
+                    x4, y4 = x3 - dx, y3 - dy
+                    if (x4, y4) not in grid or grid[x4,y4] != '#':
+                        continue
+
+                    answer += 1
+
+    return answer
+
+def part1(s):
+    answer = solve(s)
 
     lib.aoc.give_answer(2026, 3, 1, answer)
 
 def part2(s):
-    grid = lib.grid.FixedGrid.parse(s)
-
-    known_squares = set()
-
-    for (x1, y1), c1 in grid.items():
-        if c1 != '#':
-            continue
-        for (x2, y2), c2 in grid.items():
-            if c2 != '#':
-                continue
-            dx = x2-x1
-            dy = y2-y1
-
-            if dx == 0 and dy == 0:
-                continue
-
-            coords = [(x1, y1), (x2, y2)]
-
-            x3 = x2 - dy
-            y3 = y2 + dx
-
-            x4 = x3 - dx
-            y4 = y3 - dy
-
-            x5 = x4 + dy
-            y5 = y4 - dx
-
-            assert(x5 == x1 and y5 == y1)
-
-            coords.append((x3, y3))
-            coords.append((x4, y4))
-
-            coords = tuple(sorted(coords))
-
-            if all(c in grid and grid[c] == '#'
-                   for c in coords):
-                known_squares.add(coords)
-
-    answer = len(known_squares)
+    answer = solve(s, allow_rotations=True)
 
     lib.aoc.give_answer(2026, 3, 2, answer)
 
