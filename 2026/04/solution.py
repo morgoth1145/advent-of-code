@@ -48,7 +48,9 @@ def part1(s):
     lib.aoc.give_answer(2026, 4, 1, answer)
 
 def part2(s):
-    pass
+    answer = minimal_match(s.replace('\n', ''))
+
+    lib.aoc.give_answer(2026, 4, 2, answer)
 
 INPUT = lib.aoc.get_input(2026, 4)
 part1(INPUT)
