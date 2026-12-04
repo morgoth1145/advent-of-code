@@ -1,38 +1,16 @@
 import lib.aoc
 
-def minimal_match(barcode_pattern):
+def minimal_match(barcode):
     n = 0
 
     while True:
         n += 1
 
-        groups = []
-
-        rem = barcode_pattern
-
-        while len(rem) > 0:
-            part = rem[:n]
-            rem = rem[n:]
-            while len(part) < n:
-                part += '?'
-
-            groups.append(list(part))
-
-        result = ['?'] * n
-
-        for g in groups:
-            bad = False
-            for i, (c, c2) in enumerate(zip(result, g)):
-                if c2 != '?':
-                    if c == '?':
-                        result[i] = c2
-                    elif c != c2:
-                        result[i] = 'BAD'
-                        bad = True
-            if bad:
-                break
-
-        if all(c != 'BAD' for c in result):
+        # If there are 0 or 1 *unique* fixed colors for a position
+        # it is valid. If there are 2 or more then there's a conflict
+        # and we need to keep searching.
+        if all(len(set(barcode[i::n]) - {'?'}) <= 1
+               for i in range(n)):
             return n
 
 def part1(s):
