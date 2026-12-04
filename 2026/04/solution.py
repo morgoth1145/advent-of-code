@@ -1,19 +1,5 @@
 import lib.aoc
 
-CODES = 'roygbv'
-
-def make_choices(part):
-    output = []
-
-    for c in part:
-        if c == '?':
-            output.append(CODES)
-        else:
-            assert(c in CODES)
-            output.append(c)
-
-    return output
-
 def minimal_match(barcode_pattern):
     n = 0
 
@@ -30,16 +16,23 @@ def minimal_match(barcode_pattern):
             while len(part) < n:
                 part += '?'
 
-            groups.append(make_choices(part))
+            groups.append(list(part))
 
-        seed = groups[0]
-        for g in groups[1:]:
-            for i, (opts, opts2) in enumerate(zip(seed, g)):
-                rem_opts = list(set(opts) & set(opts2))
-                seed[i] = rem_opts
+        result = ['?'] * n
 
-        if all(len(opts) > 0
-               for opts in seed):
+        for g in groups:
+            bad = False
+            for i, (c, c2) in enumerate(zip(result, g)):
+                if c2 != '?':
+                    if c == '?':
+                        result[i] = c2
+                    elif c != c2:
+                        result[i] = 'BAD'
+                        bad = True
+            if bad:
+                break
+
+        if all(c != 'BAD' for c in result):
             return n
 
 def part1(s):
