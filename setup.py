@@ -15,7 +15,10 @@ def open_editor(path):
     # Opens the IDLE editor for the path requested. This is done with a
     # separate command window so that when this program closes its command
     # window can cleanly disappear
+    environ = dict(os.environ)
+    environ['PYTHONPATH'] = os.getcwd()
     subprocess.Popen(['start', 'cmd', '/c', 'editor.bat', path],
+                     env=environ,
                      shell=True)
 
 def get_template(year, day):
