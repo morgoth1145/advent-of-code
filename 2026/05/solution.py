@@ -1,101 +1,53 @@
 import lib.aoc
 
-def parse_input(s):
-    buttons = []
+def parse_button(b):
+    match b[1:-1]:
+        case 'oct':
+            return lambda v: int(oct(v)[2:])
+        case 'bksp':
+            return lambda v: v // 10
+        case s if '*' in s:
+            mul = int(s[1:])
+            return lambda v: v * mul
+        case s if '/' in s:
+            div = int(s[1:])
+            return lambda v: v // div
+        case s if '->' in s:
+            a, b = s.split('->')
+            return lambda v: int(str(v).replace(a, b))
+        case s:
+            dig = int(s)
+            return lambda v: 10*v + dig
 
-    for b in s.split():
-        b = b[1:-1]
+def solve(s, display_length, max_presses=None):
+    buttons = list(map(parse_button, s.split()))
 
-        if b[0] == '*':
-            buttons.append(('*', int(b[1:])))
-        elif b[0] == '/':
-            buttons.append(('/', int(b[1:])))
-        elif b == 'oct':
-            buttons.append(('oct',))
-        elif b == 'bksp':
-            buttons.append(('bksp',))
-        elif '->' in b:
-            a, b = b.split('->')
-            buttons.append(('->', a, b))
-        else:
-            buttons.append(('', int(b)))
+    max_value = 10**display_length - 1
 
-    return buttons
-
-def part1(s):
-    buttons = parse_input(s)
-
-    seen = set()
-    seen.add(0)
+    seen = {0}
 
     states = {0}
+    while len(states) > 0:
+        states = {v
+                  for s in states
+                  for b in buttons
+                  if (v := b(s)) <= max_value} - seen
+        seen.update(states)
 
-    for _ in range(3):
-        new_states = set()
+        if max_presses is not None:
+            if max_presses == 1:
+                break
+            max_presses -= 1
 
-        for b in buttons:
-            for s in states:
-                op = b[0]
-                if op == '':
-                    s = s * 10 + b[1]
-                elif op == '*':
-                    s *= b[1]
-                elif op == '/':
-                    s //= b[1]
-                elif op == '->':
-                    s = int(str(s).replace(b[1], b[2]))
-                elif op == 'oct':
-                    s = int(oct(s)[2:])
-                elif op == 'bksp':
-                    s //= 10
+    return sum(seen)
 
-                if s not in seen:
-                    seen.add(s)
-                    new_states.add(s)
-
-        states = new_states
-
-    answer = sum(seen)
+def part1(s):
+    answer = solve(s, 4, max_presses=3)
 
     lib.aoc.give_answer(2026, 5, 1, answer)
 
 def part2(s):
-    buttons = parse_input(s)
-
-    seen = set()
-    seen.add(0)
-
-    states = {0}
-
-    while len(states) > 0:
-        new_states = set()
-
-        for b in buttons:
-            for s in states:
-                op = b[0]
-                if op == '':
-                    s = s * 10 + b[1]
-                elif op == '*':
-                    s *= b[1]
-                elif op == '/':
-                    s //= b[1]
-                elif op == '->':
-                    s = int(str(s).replace(b[1], b[2]))
-                elif op == 'oct':
-                    s = int(oct(s)[2:])
-                elif op == 'bksp':
-                    s //= 10
-
-                if len(str(s)) > 4:
-                    continue
-
-                if s not in seen:
-                    seen.add(s)
-                    new_states.add(s)
-
-        states = new_states
-
-    answer = sum(seen)
+    answer = solve(s, 4)
 
     lib.aoc.give_answer(2026, 5, 2, answer)
 
