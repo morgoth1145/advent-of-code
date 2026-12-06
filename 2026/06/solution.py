@@ -35,7 +35,53 @@ def part1(s):
     lib.aoc.give_answer(2026, 6, 1, answer)
 
 def part2(s):
-    pass
+    graph = parse_input(s)
+
+    known_positions = {
+        1: (47, 30),
+        2: (29, 59),
+        3: (56, 35),
+    }
+
+    candidate_positions = {}
+
+    todo = [(1, 47, 30),
+            (2, 29, 59),
+            (3, 56, 35)]
+
+    def update_candidates(light, x, y):
+        for n, dist in lib.graph.all_reachable(graph, light):
+            if n in known_positions:
+                nx, ny = known_positions[n]
+                assert(dist == abs(x-nx) + abs(y-ny))
+                continue
+
+            neighbor_pos_cands = set()
+            for nx in range(x-dist, x+dist+1):
+                rem_dist = dist - abs(x-nx)
+                if rem_dist >= 0:
+                    neighbor_pos_cands.add((nx, y-rem_dist))
+                    neighbor_pos_cands.add((nx, y+rem_dist))
+
+            if n not in candidate_positions:
+                candidate_positions[n] = neighbor_pos_cands
+            else:
+                candidate_positions[n] = candidate_positions[n] & neighbor_pos_cands
+
+    while todo:
+        light, x, y = todo.pop()
+        update_candidates(light, x, y)
+        for light, cands in candidate_positions.items():
+            if light not in known_positions and len(cands) == 1:
+                x, y = list(cands)[0]
+                todo.append((light, x, y))
+                known_positions[light] = (x, y)
+
+    x, y = known_positions[2026]
+
+    answer = f'{x},{y}'
+
+    lib.aoc.give_answer(2026, 6, 2, answer)
 
 INPUT = lib.aoc.get_input(2026, 6)
 part1(INPUT)
