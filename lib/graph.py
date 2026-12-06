@@ -420,9 +420,11 @@ def node_dist_list_to_nodes(node_dist_list):
 
 def plot_graph(graph, directed=True, distance=True, start=None,
                coloring=None,
-               fix_nodes_after_dragging=False):
+               fast_physics=False):
     import networkx
-    import gravis
+    import os
+    from pyvis.network import Network
+    import webbrowser
 
     # Extract the starting states before any graph conversions
     if start is None:
@@ -465,4 +467,35 @@ def plot_graph(graph, directed=True, distance=True, start=None,
             neighbor_label = str(neighbor)
             g.add_edge(label, neighbor_label)
 
-    gravis.d3(g, graph_height=800, node_drag_fix=fix_nodes_after_dragging).display()
+    net = Network(height='800px', width="100%",
+                  notebook=False, cdn_resources='in_line')
+    net.from_nx(g)
+
+    if fast_physics:
+        net.barnes_hut(
+            gravity=-8000,
+            central_gravity=0.3,
+            spring_length=100,
+            spring_strength=0.05,
+            damping=0.4
+        )
+
+    # Immediately render the graph and use straight edges
+    net.set_options('''
+    {
+      "physics": {
+        "stabilization": {
+          "iterations": 0
+        }
+      },
+      "edges": {
+        "smooth": false
+      }
+    }
+    ''')
+
+    html = net.generate_html(notebook=False)
+    with open('graph.html', 'w', encoding='utf-8') as f:
+        f.write(html)
+
+    webbrowser.open('file://' + os.path.abspath('graph.html'))
