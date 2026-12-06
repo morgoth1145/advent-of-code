@@ -19,18 +19,19 @@ def parse_input(s):
 def part1(s):
     graph = parse_input(s)
 
-    best = None
+    # The middle is the only light equidistant to all 4 corners
+    corner_distances = collections.defaultdict(set)
 
-    for start in graph:
-        _, long_dist = lib.graph.longest_minimal_path_length(graph, start)
-        if best is None or best > long_dist:
-            best = long_dist
-            answer = [start]
-        elif best is not None and best == long_dist:
-            answer.append(start)
+    for light, neighbors in graph.items():
+        if len(neighbors) != 2:
+            continue
+        for n, dist in lib.graph.all_reachable(graph, light):
+            corner_distances[n].add(dist)
 
-    assert(len(answer) == 1)
-    answer = answer[0]
+    answer = [light
+              for light, dists
+              in corner_distances.items()
+              if len(dists) == 1][0]
 
     lib.aoc.give_answer(2026, 6, 1, answer)
 
