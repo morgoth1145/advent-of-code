@@ -35,52 +35,59 @@ def part1(s):
 
     lib.aoc.give_answer(2026, 6, 1, answer)
 
-def part2(s):
+def solve_part_2(s, knowns, target_light):
     graph = parse_input(s)
 
-    known_positions = {
+    corners = [light
+               for light, neighbors in graph.items()
+               if len(neighbors) == 2]
+
+    # Try each of the 8 orientations until one matches the knowns
+    for c1 in corners:
+        for c2 in corners:
+            if c2 == c1:
+                continue
+            dc2 = lib.graph.find_shortest_path_length(graph, c1, c2)
+            for c3 in corners:
+                if c3 in (c1, c2):
+                    continue
+                dc3 = lib.graph.find_shortest_path_length(graph, c1, c3)
+                if dc2 != dc3:
+                    # The corners aren't adjacent to c1!
+                    continue
+                c4 = list(set(corners) - {c1, c2, c3})[0]
+
+                # Treat c1...c2 as a row, c1...c3 as a column
+                col_1, _ = next(lib.graph.find_shortest_paths(graph, c1, c3))
+                col_2, _ = next(lib.graph.find_shortest_paths(graph, c2, c4))
+
+                positions = {}
+                for y, (col_start, col_end) in enumerate(zip(col_1, col_2)):
+                    row, _ = next(lib.graph.find_shortest_paths(graph, col_start, col_end))
+                    for x, light in enumerate(row):
+                        positions[light] = (x, y)
+
+                # This is vaild if all the knowns use the same offset
+                offsets = set()
+                for light, (lx, ly) in knowns.items():
+                    lay_x, lay_y = positions[light]
+                    dx, dy = lx - lay_x, ly - lay_y
+                    offsets.add((dx, dy))
+
+                if len(offsets) == 1:
+                    dx, dy = list(offsets)[0]
+
+                    lx, ly = positions[target_light]
+                    return f'{lx+dx},{ly+dy}'
+
+def part2(s):
+    knowns = {
         1: (47, 30),
         2: (29, 59),
         3: (56, 35),
     }
 
-    candidate_positions = {}
-
-    todo = [(1, 47, 30),
-            (2, 29, 59),
-            (3, 56, 35)]
-
-    def update_candidates(light, x, y):
-        for n, dist in lib.graph.all_reachable(graph, light):
-            if n in known_positions:
-                nx, ny = known_positions[n]
-                assert(dist == abs(x-nx) + abs(y-ny))
-                continue
-
-            neighbor_pos_cands = set()
-            for nx in range(x-dist, x+dist+1):
-                rem_dist = dist - abs(x-nx)
-                if rem_dist >= 0:
-                    neighbor_pos_cands.add((nx, y-rem_dist))
-                    neighbor_pos_cands.add((nx, y+rem_dist))
-
-            if n not in candidate_positions:
-                candidate_positions[n] = neighbor_pos_cands
-            else:
-                candidate_positions[n] = candidate_positions[n] & neighbor_pos_cands
-
-    while todo:
-        light, x, y = todo.pop()
-        update_candidates(light, x, y)
-        for light, cands in candidate_positions.items():
-            if light not in known_positions and len(cands) == 1:
-                x, y = list(cands)[0]
-                todo.append((light, x, y))
-                known_positions[light] = (x, y)
-
-    x, y = known_positions[2026]
-
-    answer = f'{x},{y}'
+    answer = solve_part_2(s, knowns, 2026)
 
     lib.aoc.give_answer(2026, 6, 2, answer)
 
