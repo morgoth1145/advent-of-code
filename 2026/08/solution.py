@@ -1,3 +1,5 @@
+import functools
+
 import lib.aoc
 
 def parse_input(s):
@@ -26,8 +28,34 @@ def part1(s):
 
     lib.aoc.give_answer(2026, 8, 1, answer)
 
+@functools.cache
+def get_seed_idx(seed, char_idx):
+    length = len(seed)
+
+    if char_idx <= length:
+        return char_idx
+
+    copy = 1
+
+    while length + copy < char_idx:
+        length += copy
+        copy += 1
+
+    offset = char_idx - length - 1
+    earlier_idx = copy + copy - 1 - offset
+
+    return get_seed_idx(seed, earlier_idx)
+
 def part2(s):
-    pass
+    seed, start, length = parse_input(s)
+
+    answer = ''
+
+    for idx in range(start, start+length):
+        orig_idx = get_seed_idx(seed, idx+100000000000000)
+        answer += seed[orig_idx-1]
+
+    lib.aoc.give_answer(2026, 8, 2, answer)
 
 INPUT = lib.aoc.get_input(2026, 8)
 part1(INPUT)
