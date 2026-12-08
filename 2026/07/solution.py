@@ -1,8 +1,10 @@
+import collections
+import math
 import z3
 
 import lib.aoc
 
-def solve(s, target):
+def solve_z3(s, target):
     solver = z3.Solver()
 
     v = {}
@@ -43,6 +45,103 @@ def solve(s, target):
     m = solver.model()
 
     return f'{m[x].as_long()},{m[y].as_long()}'
+
+def solve_gaussian(s, target):
+    # Use gaussian elimination to solve the system of equations
+    # TODO: Clean up and generalize as a library
+
+    variables = {}
+
+    def get_var_idx(name):
+        if name in variables:
+            return variables[name]
+        i = len(variables)
+        variables[name] = i
+        return i
+
+    matrix = []
+    results = []
+
+    for line in s.replace(',', ' ').splitlines():
+        row = collections.defaultdict(complex)
+        result = None
+        match line.split():
+            case loc, 'is', 'at', x, y:
+                l_idx = get_var_idx(loc)
+                row[l_idx] = 1
+                result = complex(int(x), int(y))
+            case loc, 'is', dx, dy, 'from', loc2:
+                l_idx = get_var_idx(loc)
+                l2_idx = get_var_idx(loc2)
+                row[l_idx] = 1
+                row[l2_idx] = -1
+                result = complex(int(dx), int(dy))
+            case loc, 'is', 'between', loc1, 'and', loc2:
+                l_idx = get_var_idx(loc)
+                l1_idx = get_var_idx(loc1)
+                l2_idx = get_var_idx(loc2)
+                row[l_idx] = 2
+                row[l1_idx] = -1
+                row[l2_idx] = -1
+                result = complex(0, 0)
+        assert(len(row) > 0 and result is not None)
+        matrix.append(row)
+        results.append(result)
+
+    current_var = 0
+
+    for i in range(len(matrix)):
+        selected = None
+        while selected is None:
+            for j in range(i, len(matrix)):
+                if current_var in matrix[j]:
+                    selected = j
+                    break
+            if selected is None:
+                current_var += 1
+
+        if selected != i:
+            matrix[i], matrix[selected] = matrix[selected], matrix[i]
+            results[i], results[selected] = results[selected], results[i]
+
+        row = matrix[i]
+        amnt = row[current_var]
+
+        for v in row:
+            row[v] /= amnt
+        results[i] /= amnt
+        matrix[i] = row
+
+        for j in range(len(matrix)):
+            if j == i:
+                continue
+            if current_var not in matrix[j]:
+                continue
+            o_row = matrix[j]
+            m = o_row[current_var]
+            for v, a in row.items():
+                o_row[v] -= a*m
+                if o_row[v] == 0:
+                    o_row.pop(v)
+            results[j] -= results[i] * m
+
+    var = get_var_idx(target)
+
+    def safe_int(f):
+        frac, whole = math.modf(f)
+        assert(frac == 0.0)
+        return int(whole)
+
+    for i, row in enumerate(matrix):
+        if var in row:
+            assert(len(row) == 1)
+            res = results[i]
+            x = safe_int(res.real)
+            y = safe_int(res.imag)
+            return f'{x},{y}'
+
+##solve = solve_z3
+solve = solve_gaussian
 
 def part1(s):
     answer = solve(s, 'SHOVEL')
