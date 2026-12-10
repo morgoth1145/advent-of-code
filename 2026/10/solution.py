@@ -2,88 +2,60 @@ import lib.aoc
 import lib.graph
 import lib.grid
 
-def part1(s):
-    regions = []
-
+def parse_regions(s):
+    '''Returns a grid, robots, distance_map tuple
+    grid is the raw grid from the input
+    robots is a list of the robot start cells
+    distance_map is a map of each cell coordinate to how far away
+        it is from its shelter
+    '''
     for g in s.split('\n\n'):
-        regions.append(lib.grid.FixedGrid.parse(g))
+        grid = lib.grid.FixedGrid.parse(g)
 
-    instruction_counts = []
+        robots = [coord
+                  for coord, c in grid.items()
+                  if c == '@']
+        shelters = [coord
+                    for coord, c in grid.items()
+                    if c == 'S']
 
-    for r in regions:
-        grid = r
+        distance_map = {coord: 0
+                        for coord in shelters}
+        todo = set(shelters)
+        steps = 0
 
-        robots = []
-        for coord, c in grid.items():
-            if c == '@':
-                robots.append(coord)
+        while todo:
+            next_todo = set()
 
-        def neighbor_fn(coord):
-            for n in grid.neighbors(*coord):
-                c = grid[n]
-                if c in '.@S':
-                    yield n, 1
-        graph = lib.graph.make_lazy_graph(neighbor_fn)
+            for x, y in todo:
+                distance_map[x, y] = steps
+                for n in grid.neighbors(x, y):
+                    if n in distance_map:
+                        continue
+                    c = grid[n]
+                    if c != '#':
+                        next_todo.add(n)
 
-        instructions = 0
+            steps += 1
+            todo = next_todo
 
-        def end_fn(coord):
-            return grid[coord] == 'S'
+        yield grid, robots, distance_map
 
-        for robot in robots:
-            instructions += lib.graph.find_shortest_path_length_fuzzy_end(graph,
-                                                                          robot,
-                                                                          end_fn)
-
-        instruction_counts.append(instructions)
-
+def part1(s):
     answer = 1
 
-    for inst in instruction_counts:
-        answer *= inst
+    for grid, robots, distance_map in parse_regions(s):
+        instructions = sum(distance_map[r]
+                           for r in robots)
+        answer *= instructions
 
     lib.aoc.give_answer(2026, 10, 1, answer)
 
 def part2(s):
-    regions = []
+    answer = 1
 
-    for g in s.split('\n\n'):
-        regions.append(lib.grid.FixedGrid.parse(g))
-
-    instruction_counts = []
-
-    for idx, r in enumerate(regions):
-        grid = r
-
-        robots = []
-        for coord, c in grid.items():
-            if c == '@':
-                robots.append(coord)
-
-        targets = []
-        for r in robots:
-            seen = {r}
-            todo = [r]
-            t = None
-
-            while todo and t is None:
-                p = todo.pop()
-                for n in grid.neighbors(*p):
-                    if n in seen:
-                        continue
-                    seen.add(n)
-                    c = grid[n]
-                    if c == 'S':
-                        t = n
-                        break
-                    if c != '#':
-                        todo.append(n)
-
-            assert(t is not None)
-            targets.append(t)
-
+    for grid, robots, distance_map in parse_regions(s):
         robots = tuple(robots)
-        targets = tuple(targets)
 
         def neighbor_fn(state):
             for dx, dy in [(-1, 0),
@@ -109,25 +81,15 @@ def part2(s):
             return all(grid[c] == 'S'
                        for c in state)
 
-        # TODO: Test an "individual search" per robot to calculate the distance
-        # That's probably a better heuristic!
         def heuristic(state):
-            distances = []
-            for (x, y), (tx, ty) in zip(state, targets):
-                distances.append(abs(x-tx) + abs(y-ty))
-            return max(distances)
+            return max(distance_map[r]
+                       for r in state)
 
-        instructions = lib.graph.find_shortest_path_length(graph,
-                                                           robots,
-                                                           targets,
-                                                           heuristic)
-
-        instruction_counts.append(instructions)
-
-    answer = 1
-
-    for inst in instruction_counts:
-        answer *= inst
+        instructions = lib.graph.find_shortest_path_length_fuzzy_end(graph,
+                                                                     robots,
+                                                                     end_fn,
+                                                                     heuristic)
+        answer *= instructions
 
     lib.aoc.give_answer(2026, 10, 2, answer)
 
