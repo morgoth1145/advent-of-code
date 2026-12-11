@@ -3,106 +3,93 @@ import lib.aoc
 def parse_input(s):
     for line in s.splitlines():
         left, right = line.split(' = ')
-        if 'if' in right:
-            right, cond = right.split(' if ')
+        parts = right.split()
+        if parts[1] == '+':
+            assert(parts[0] == 'acc')
+            op = '+'
+            val = int(parts[2])
         else:
+            assert(parts[1] == '-')
+            assert(parts[2] == 'acc')
+            op = '-'
+            val = int(parts[0])
+
+        if len(parts) == 3:
             cond = 'True'
-        yield left, right, cond
+            cond_val = 0
+        else:
+            cond = parts[5]
+            cond_val = int(parts[6])
+
+        yield op, val, cond, cond_val
 
 def part1(s):
-    acc = 2026
+    answer = 2026
 
-    for _, eq, cond in parse_input(s):
-        if eval(cond):
-            acc = eval(eq)
+    for op, val, cond, cond_val in parse_input(s):
+        if cond == '>' and answer <= cond_val:
+            continue
+        elif cond == '<' and answer >= cond_val:
+            continue
 
-    answer = acc
+        if op == '+':
+            answer += val
+        else:
+            answer = val - answer
 
     lib.aoc.give_answer(2026, 11, 1, answer)
 
 def part2(s):
     valid_ranges = [(2026, 2026)]
 
-    info = list(parse_input(s))
-
-    for idx, (_, eq, cond) in enumerate(info[::-1]):
+    for op, val, cond, cond_val in list(parse_input(s))[::-1]:
         new_ranges = []
 
-        for this_range in valid_ranges:
-            range_low, range_high = this_range
-
-            if ' + ' in eq:
-                a, b = eq.split(' + ')
-                assert(a == 'acc')
-
-                b = int(b)
-
-                inv_low = range_low - b
-                inv_high = range_high - b
-            else:
-                a, b = eq.split(' - ')
-                assert(b == 'acc')
-
-                a = int(a)
-
-                inv_low = a - range_high
-                inv_high = a - range_low
+        for R in valid_ranges:
+            if op == '+':
+                R_inv = [r - val for r in R]
+            else: # -
+                R_inv = [val - r for r in R[::-1]]
 
             if cond == 'True':
-                new_ranges.append((inv_low, inv_high))
+                new_ranges.append(R_inv)
                 continue
+
+            if cond == '>':
+                if R_inv[1] > cond_val:
+                    R_inv = [max(r, cond_val+1) for r in R_inv]
+                else:
+                    R_inv = None
+
+                if R[0] <= cond_val:
+                    R = [min(r, cond_val) for r in R]
+                else:
+                    R = None
+            else: # <
+                if R_inv[0] < cond_val:
+                    R_inv = [min(r, cond_val-1) for r in R_inv]
+                else:
+                    R_inv = None
+
+                if R[1] >= cond_val:
+                    R = [max(r, cond_val) for r in R]
+                else:
+                    R = None
+
+            if R_inv is None:
+                if R is None:
+                    continue
+                new_ranges.append(R)
+            elif R is None:
+                new_ranges.append(R_inv)
             else:
-                acc, op, val = cond.split()
-                val = int(val)
-                if op == '>':
-                    if inv_high > val:
-                        inv_low = max(inv_low, val+1)
-                        inv_high = max(inv_high, val+1)
-                    else:
-                        inv_low = inv_high = None
-
-                    if range_low <= val:
-                        alt_low = min(range_low, val)
-                        alt_high = min(range_high, val)
-                    else:
-                        alt_low = alt_high = None
-                elif op == '<':
-                    if inv_low < val:
-                        inv_low = min(inv_low, val-1)
-                        inv_high = min(inv_high, val-1)
-                    else:
-                        inv_low = inv_high = None
-
-                    if range_high >= val:
-                        alt_low = max(range_low, val)
-                        alt_high = max(range_high, val)
-                    else:
-                        alt_low = alt_high = None
+                # Merge direct neighbors
+                L, R = sorted([R, R_inv])
+                if L[1]+1 == R[0]:
+                    new_ranges.append((L[0], R[1]))
                 else:
-                    assert(False)
-
-                if inv_low is None:
-                    if alt_low is None:
-                        continue
-                    new_ranges.append((alt_low, alt_high))
-                elif alt_low is None:
-                    new_ranges.append((inv_low, inv_high))
-                else:
-                    if alt_low <= inv_low:
-                        if alt_high+1 >= inv_low:
-                            new_ranges.append((min(alt_low, inv_low),
-                                               max(alt_high, inv_high)))
-                        else:
-                            new_ranges.append((inv_low, inv_high))
-                            new_ranges.append((alt_low, alt_high))
-                    else:
-                        assert(inv_low <= alt_low)
-                        if inv_high+1 >= alt_low:
-                            new_ranges.append((min(alt_low, inv_low),
-                                               max(alt_high, inv_high)))
-                        else:
-                            new_ranges.append((inv_low, inv_high))
-                            new_ranges.append((alt_low, alt_high))
+                    new_ranges.append(L)
+                    new_ranges.append(R)
 
         valid_ranges = new_ranges
 
