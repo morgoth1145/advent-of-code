@@ -4,10 +4,10 @@ import lib.aoc
 import lib.graph
 import lib.grid
 
-def part1(s):
+def solve(s, recursive_expansions):
     groups = s.split('\n\n')
-    rooms = groups[::3]
-    rooms = [r[r.index('"')+1:-2] for r in rooms]
+
+    rooms = [r[r.index('"')+1:-2] for r in groups[::3]]
     recursives = [lib.grid.FixedGrid.parse(m)
                   for m in groups[1::3]]
     mundanes = [lib.grid.FixedGrid.parse(m)
@@ -31,25 +31,16 @@ def part1(s):
 
         g = lib.graph.make_lazy_graph(neighbor_fn)
 
-        distances = collections.defaultdict(list)
+        distance_maps[room] = {pos: [(n, dist)
+                                     for n, dist in lib.graph.all_reachable(g, pos)
+                                     if n in boundary]
+                               for pos in boundary
+                               if m[pos] != '#'}
 
-        for pos in boundary:
-            if m[pos] == '#':
-                continue
-
-            for n, dist in lib.graph.all_reachable(g, pos):
-                if n in boundary:
-                    distances[pos].append((n, dist))
-
-        distance_maps[room] = distances
-
-    old_distance_maps = distance_maps
     map_width, map_height = mundanes[0].width, mundanes[0].height
 
-    RECURSIONS = 8
-
     # Recursions
-    for expand_n in range(RECURSIONS+1): # Include the maze at the end
+    for expand_n in range(recursive_expansions+1): # Include the maze expansion at the deepest layer
         new_distance_maps = {}
 
         for room, recurse in zip(rooms, recursives):
@@ -60,22 +51,18 @@ def part1(s):
                 cell_y, off_y = divmod(y, map_height)
 
                 # Link to neighbor rooms
-                if off_x == 0:
-                    if cell_x > 0:
-                        yield (x-1, y), 1
-                if off_x == map_width-1:
-                    if cell_x < recurse.width-1:
-                        yield (x+1, y), 1
+                if off_x == 0 and cell_x > 0:
+                    yield (x-1, y), 1
+                if off_x == map_width-1 and cell_x < recurse.width-1:
+                    yield (x+1, y), 1
 
-                if off_y == 0:
-                    if cell_y > 0:
-                        yield (x, y-1), 1
-                if off_y == map_height-1:
-                    if cell_y < recurse.height-1:
-                        yield (x, y+1), 1
+                if off_y == 0 and cell_y > 0:
+                    yield (x, y-1), 1
+                if off_y == map_height-1 and cell_y < recurse.height-1:
+                    yield (x, y+1), 1
 
-                c = recurse[cell_x,cell_y]
-                distances = old_distance_maps[c]
+                c = recurse[cell_x, cell_y]
+                distances = distance_maps[c]
 
                 for (n_x, n_y), dist in distances.get((off_x, off_y), []):
                     exp_x = cell_x * map_width + n_x
@@ -87,7 +74,7 @@ def part1(s):
             boundary = set()
 
             for (x, y), c in recurse.items():
-                dist_map = old_distance_maps.get(c)
+                dist_map = distance_maps.get(c)
                 if dist_map is None:
                     continue
 
@@ -124,20 +111,18 @@ def part1(s):
 
             new_distance_maps[room] = distances
 
-        old_distance_maps = new_distance_maps
+        distance_maps = new_distance_maps
         map_width *= recurse.width
         map_height *= recurse.height
 
-    answer = None
+    return min(dist
+               for (x, y), distances in distance_maps['T'].items()
+               if x == 0
+               for (nx, ny), dist in distances
+               if nx == map_width-1)
 
-    for (x, y), distances in old_distance_maps['T'].items():
-        if x != 0:
-            continue
-
-        for (nx, ny), dist in distances:
-            if nx == map_width-1:
-                if answer is None or answer > dist:
-                    answer = dist
+def part1(s):
+    answer = solve(s, recursive_expansions=8)
 
     lib.aoc.give_answer(2026, 12, 1, answer)
 
